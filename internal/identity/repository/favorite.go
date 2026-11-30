@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// FavoriteRepository contiene le query GORM per i ticker seguiti dagli utenti.
+// FavoriteRepository contiene le query GORM per i simboli seguiti dagli utenti
 type FavoriteRepository struct {
 	db *gorm.DB
 }

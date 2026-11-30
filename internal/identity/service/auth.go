@@ -19,8 +19,8 @@ var (
 	ErrInvalidInput       = errors.New("invalid registration data")
 )
 
-// userStore descrive solo le operazioni sui dati necessarie al service.
-// L'interfaccia tiene le regole di business indipendenti dall'implementazione GORM.
+// userStore descrive solo le operazioni sui dati necessari al service
+// L'interfaccia tiene le regole di business indipendenti dall'implementazione GORM
 type userStore interface {
 	Create(context.Context, *models.User) error
 	FindByEmail(context.Context, string) (*models.User, error)

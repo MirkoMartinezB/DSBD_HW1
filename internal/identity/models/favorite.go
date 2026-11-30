@@ -5,7 +5,7 @@ import "time"
 // Favorite collega un utente a un simbolo seguito
 // l'index composto impedisce doppioni
 type Favorite struct {
-	ID        int64     `gorm:"primaryKey" json:"id"`
+	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
 	UserID    int64     `gorm:"not null;uniqueIndex:idx_favorites_user_symbol" json:"user_id"`
 	Symbol    string    `gorm:"size:16;not null;uniqueIndex:idx_favorites_user_symbol" json:"symbol"`
 	CreatedAt time.Time `json:"created_at"`
