@@ -30,7 +30,7 @@ func RequireJWT(tokens *token.Manager) gin.HandlerFunc {
 		}
 		// Set/Get appartengono al gin.Context e condividono dati tra middleware e handler
 		context.Set("userID", userID)
-		// Se la verifica riesce, c.Next() prosegue con l'handler della rotta
+		// Se la verifica riesce, c.Next() prosegue con la route chiamata
 		context.Next()
 	}
 }

@@ -32,12 +32,12 @@ func NewRouter(db *gorm.DB, auth *AuthHandler, favorites *FavoriteHandler, token
 		c.JSON(stdhttp.StatusOK, gin.H{"status": "ready"})
 	})
 
-	// Il gruppo raccoglie le rotte versionate; solo favorites richiede autenticazione.
-	v1 := router.Group("/api/v1")
-	v1.POST("/auth/register", auth.Register)
-	v1.POST("/auth/login", auth.Login)
+	// Questi end-point non richiedono alcun tipo di autenticazioni per essere utilizzati
+	router.POST("/auth/register", auth.Register)
+	router.POST("/auth/login", auth.Login)
 
-	protected := v1.Group("")
+	// In questo contesto solo favorites richiede autenticazione tramite JWT
+	protected := router.Group("")
 	protected.Use(RequireJWT(tokens))
 	protected.GET("/favorites", favorites.List)
 	protected.POST("/favorites", favorites.Add)

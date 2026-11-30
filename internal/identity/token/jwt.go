@@ -10,14 +10,14 @@ import (
 
 var ErrInvalidToken = errors.New("invalid token")
 
-// Claims sono i dati firmati dentro il JWT. La firma ne protegge l'integrità,
-// ma il contenuto del token non è cifrato: non inserirci password o segreti.
+// Claims sono i dati firmati dentro il JWT. La firma ne protegge l'integrità
+// ma il contenuto del token non è cifrato quindi viaggia in chiaro
 type Claims struct {
 	Email string `json:"email"`
 	jwt.RegisteredClaims
 }
 
-// Manager crea e verifica token con impostazioni condivise dal servizio.
+// Manager crea e verifica token con impostazioni condivise dal servizio
 type Manager struct {
 	key      []byte
 	issuer   string
@@ -34,7 +34,7 @@ func NewManager(key, issuer, audience string, ttl time.Duration) *Manager {
 	}
 }
 
-// Generate firma un access token HS256 con subject, issuer, audience e scadenza.
+// Generate firma un access token HS256 con subject, issuer, audience e scadenza
 func (m *Manager) Generate(userID int64, email string) (string, error) {
 	now := time.Now()
 	claims := Claims{
@@ -50,7 +50,7 @@ func (m *Manager) Generate(userID int64, email string) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(m.key)
 }
 
-// Parse accetta solo HS256 e controlla firma, issuer, audience e scadenza.
+// Parse accetta solo HS256 e controlla firma, issuer, audience e scadenza
 func (m *Manager) Parse(raw string) (*Claims, error) {
 	claims := &Claims{}
 	token, err := jwt.ParseWithClaims(raw, claims, func(token *jwt.Token) (any, error) {

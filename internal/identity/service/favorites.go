@@ -15,7 +15,9 @@ var (
 	symbolPattern    = regexp.MustCompile(`^[A-Z0-9][A-Z0-9.-]{0,15}$`)
 )
 
-// favoriteStore espone al service solo le operazioni di persistenza necessarie.
+// favoriteStore espone al service solo le operazioni di persistenza necessarie
+// il servizio dipenderà quindi da questa interfaccia permettendo di garantire
+// alta coesione e basso accomppiamento con il repo concreto in modo da facilitarne sostituzioni o modifche
 type favoriteStore interface {
 	Add(context.Context, int64, string) error
 	Remove(context.Context, int64, string) error
@@ -30,7 +32,8 @@ func NewFavoriteService(favorites favoriteStore) *FavoriteService {
 	return &FavoriteService{favorites: favorites}
 }
 
-// Add normalizza il ticker e rende l'aggiunta ripetuta idempotente.
+// l'operazione Add è resa idempotenti tramite l'uso dei vincoli del db
+// mentre le operazioni Remove e List sono naturalmente idempotenti
 func (s *FavoriteService) Add(ctx context.Context, userID int64, symbol string) error {
 	symbol = normalizeSymbol(symbol)
 	if !symbolPattern.MatchString(symbol) {

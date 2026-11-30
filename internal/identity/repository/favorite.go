@@ -18,7 +18,7 @@ func NewFavoriteRepository(db *gorm.DB) *FavoriteRepository {
 	return &FavoriteRepository{db: db}
 }
 
-// Add salva la coppia utente/ticker; il vincolo UNIQUE gestisce anche richieste concorrenti.
+// Add salva la coppia utente/simbolo, il vincolo UNIQUE gestisce anche richieste concorrenti
 func (r *FavoriteRepository) Add(ctx context.Context, userID int64, symbol string) error {
 	favorite := models.Favorite{UserID: userID, Symbol: symbol}
 	if err := r.db.WithContext(ctx).Create(&favorite).Error; err != nil {
@@ -30,7 +30,7 @@ func (r *FavoriteRepository) Add(ctx context.Context, userID int64, symbol strin
 	return nil
 }
 
-// Remove opera solo sulla coppia indicata, così un utente non tocca i favorites altrui.
+// Remove opera solo sulla coppia indicata, così un utente non tocca i favorites altrui
 func (r *FavoriteRepository) Remove(ctx context.Context, userID int64, symbol string) error {
 	if err := r.db.WithContext(ctx).
 		Where("user_id = ? AND symbol = ?", userID, symbol).
