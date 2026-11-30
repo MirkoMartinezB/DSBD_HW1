@@ -1,0 +1,6 @@
+.env
+*.db
+*.pem
+*.key
+/bin/
+/tmp/

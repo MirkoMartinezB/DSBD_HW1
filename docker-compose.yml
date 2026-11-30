@@ -1,0 +1,36 @@
+services:
+  identity-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-identity}
+      POSTGRES_USER: ${POSTGRES_USER:-identity}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - identity-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  identity:
+    build:
+      context: .
+      dockerfile: deploy/docker/identity.Dockerfile
+    environment:
+      IDENTITY_HTTP_ADDR: ${IDENTITY_HTTP_ADDR:-:8080}
+      IDENTITY_DATABASE_DSN: host=identity-db user=${POSTGRES_USER:-identity} password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env} dbname=${POSTGRES_DB:-identity} port=5432 sslmode=disable TimeZone=UTC
+      JWT_KEY: ${JWT_KEY:?set JWT_KEY in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-hw1-identity}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-hw1-services}
+      JWT_TTL: ${JWT_TTL:-2h}
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    ports:
+      - "8081:8080"
+
+volumes:
+  identity-db-data:
