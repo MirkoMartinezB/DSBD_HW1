@@ -7,31 +7,23 @@ import (
 )
 
 type Config struct {
-	ApiKeyTwelveData           string
-	HTTPSymbol                 string
-	SymbolFilter               string
-	HTTPTimeSeries             string
-	TimeSeriesSamplingInterval string
+	ApiKeyTwelveData string
+	StockExchange    string
+	StockType        string
+	Interval         string
 }
 
 // Load applica i valori predefiniti e interrompe l'avvio se manca una variabile obbligatoria
 func Load() (Config, error) {
 	cfg := Config{
-		ApiKeyTwelveData:           valueOrDefault("APIKEY_TWELVE_DATA", "demo"),
-		HTTPSymbol:                 valueOrDefault("HTTP_SYMBOL", "https://api.twelvedata.com/stocks"),
-		SymbolFilter:               valueOrDefault("SYMBOL_FILTER", "exchange=NASDAQ&type=common%20stock"),
-		HTTPTimeSeries:             valueOrDefault("HTTP_TIME_SERIES", "https://api.twelvedata.com/time_series"),
-		TimeSeriesSamplingInterval: valueOrDefault("TIME_SERIES_SAMPLING_INTERVAL", "5min"),
+		ApiKeyTwelveData: valueOrDefault("APIKEY_TWELVE_DATA", ""),
+		StockExchange:    valueOrDefault("STOCK_EXCHANGE", "NASDAQ"),
+		StockType:        valueOrDefault("STOCK_TYPE", "common stock"),
+		Interval:         valueOrDefault("TIME_SERIES_SAMPLING_INTERVAL", "1day"),
 	}
 
 	if cfg.ApiKeyTwelveData == "" {
 		return Config{}, errors.New("APIKEY_TWELVE_DATA is required")
-	}
-	if cfg.HTTPSymbol == "" {
-		return Config{}, errors.New("HTTPSymbol is required")
-	}
-	if cfg.HTTPTimeSeries == "" {
-		return Config{}, errors.New("HTTPTimeSeries is required")
 	}
 
 	return cfg, nil

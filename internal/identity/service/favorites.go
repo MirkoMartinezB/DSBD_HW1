@@ -22,6 +22,7 @@ type favoriteStore interface {
 	Add(context.Context, int64, string) error
 	Remove(context.Context, int64, string) error
 	List(context.Context, int64) ([]models.Favorite, error)
+	ListPopularSymbols(ctx context.Context) ([]models.PopularSymbol, error)
 }
 
 type FavoriteService struct {
@@ -31,6 +32,8 @@ type FavoriteService struct {
 func NewFavoriteService(favorites favoriteStore) *FavoriteService {
 	return &FavoriteService{favorites: favorites}
 }
+
+type PopularSymbol = models.PopularSymbol
 
 // l'operazione Add è resa idempotenti tramite l'uso dei vincoli del db
 // mentre le operazioni Remove e List sono naturalmente idempotenti
@@ -56,6 +59,10 @@ func (s *FavoriteService) Remove(ctx context.Context, userID int64, symbol strin
 
 func (s *FavoriteService) List(ctx context.Context, userID int64) ([]models.Favorite, error) {
 	return s.favorites.List(ctx, userID)
+}
+
+func (s *FavoriteService) ListPopularSymbols(ctx context.Context) ([]models.PopularSymbol, error) {
+	return s.favorites.ListPopularSymbols(ctx)
 }
 
 func normalizeSymbol(symbol string) string {

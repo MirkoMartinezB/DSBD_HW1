@@ -43,7 +43,7 @@ func (handler *AuthHandler) Register(context *gin.Context) {
 	var req registerRequest
 	err := context.ShouldBindJSON(&req)
 	if err != nil {
-		c.JSON(stdhttp.StatusBadRequest, gin.H{"error": "invalid request body"})
+		context.JSON(stdhttp.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
 	}
 

@@ -40,7 +40,7 @@ func (r *StockPriceRepository) Add(ctx context.Context, symbol string, datetime 
 
 func (r *StockPriceRepository) ListDaily(ctx context.Context, symbol string, date time.Time) ([]models.StockPrice, error) {
 	var stockPrices []models.StockPrice
-	day := date.Format("YYYY-MM-DD")
+	day := date.Format("2006-01-02")
 	if err := r.db.WithContext(ctx).
 		Where("symbol = ? AND DATE(datetime) = ?", symbol, day).
 		Order("datetime DESC").

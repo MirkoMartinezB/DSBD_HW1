@@ -56,7 +56,7 @@ func (r *StockRepository) List(ctx context.Context) ([]models.Stock, error) {
 func (r *StockRepository) ListByName(ctx context.Context, name string) ([]models.Stock, error) {
 	var stocks []models.Stock
 	if err := r.db.WithContext(ctx).
-		Where("name like %?%", name).
+		Where("name ILIKE ?", "%"+name+"%").
 		Order("symbol ASC").
 		Find(&stocks).Error; err != nil {
 		return nil, fmt.Errorf("list stocks by name: %w", err)

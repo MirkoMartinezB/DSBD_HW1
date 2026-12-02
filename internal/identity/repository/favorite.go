@@ -21,7 +21,8 @@ func NewFavoriteRepository(db *gorm.DB) *FavoriteRepository {
 // Add salva la coppia utente/simbolo, il vincolo UNIQUE gestisce anche richieste concorrenti
 func (r *FavoriteRepository) Add(ctx context.Context, userID int64, symbol string) error {
 	favorite := models.Favorite{UserID: userID, Symbol: symbol}
-	if err := r.db.WithContext(ctx).Create(&favorite).Error; err != nil {
+	err := r.db.WithContext(ctx).Create(&favorite).Error
+	if err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return ErrDuplicate
 		}
@@ -32,9 +33,10 @@ func (r *FavoriteRepository) Add(ctx context.Context, userID int64, symbol strin
 
 // Remove opera solo sulla coppia indicata, così un utente non tocca i favorites altrui
 func (r *FavoriteRepository) Remove(ctx context.Context, userID int64, symbol string) error {
-	if err := r.db.WithContext(ctx).
+	err := r.db.WithContext(ctx).
 		Where("user_id = ? AND symbol = ?", userID, symbol).
-		Delete(&models.Favorite{}).Error; err != nil {
+		Delete(&models.Favorite{}).Error
+	if err != nil {
 		return fmt.Errorf("remove favorite: %w", err)
 	}
 	return nil
@@ -42,11 +44,27 @@ func (r *FavoriteRepository) Remove(ctx context.Context, userID int64, symbol st
 
 func (r *FavoriteRepository) List(ctx context.Context, userID int64) ([]models.Favorite, error) {
 	var favorites []models.Favorite
-	if err := r.db.WithContext(ctx).
+	err := r.db.WithContext(ctx).
 		Where("user_id = ?", userID).
 		Order("symbol ASC").
-		Find(&favorites).Error; err != nil {
+		Find(&favorites).Error
+	if err != nil {
 		return nil, fmt.Errorf("list favorites: %w", err)
 	}
 	return favorites, nil
+}
+
+// ListPopularSymbols aggrega i simboli per limitare le richieste
+func (r *FavoriteRepository) ListPopularSymbols(ctx context.Context) ([]models.PopularSymbol, error) {
+	var symbols []models.PopularSymbol
+	err := r.db.WithContext(ctx).
+		Model(&models.Favorite{}).
+		Select("symbol, COUNT(*) AS favorite_count").
+		Group("symbol").
+		Order("favorite_count DESC").
+		Find(&symbols).Error
+	if err != nil {
+		return nil, fmt.Errorf("list popular favorite symbols: %w", err)
+	}
+	return symbols, nil
 }

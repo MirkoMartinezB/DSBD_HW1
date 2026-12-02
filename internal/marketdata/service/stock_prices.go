@@ -11,7 +11,7 @@ import (
 )
 
 type stockPriceStore interface {
-	Add(context.Context, string, time.Time, decimal.Decimal, decimal.Decimal, decimal.Decimal, decimal.Decimal, int64) error
+	Add(context.Context, string, time.Time, decimal.Decimal, decimal.Decimal, decimal.Decimal, decimal.Decimal, int64, time.Time) error
 	ListDaily(context.Context, string, time.Time) ([]models.StockPrice, error)
 }
 
@@ -23,12 +23,12 @@ func NewStockPriceService(stockPrices stockPriceStore) *StockPriceService {
 	return &StockPriceService{stockPrices: stockPrices}
 }
 
-func (s *StockPriceService) Add(ctx context.Context, symbol string, datetime time.Time, open decimal.Decimal, high decimal.Decimal, low decimal.Decimal, close decimal.Decimal, volume int64) error {
+func (s *StockPriceService) Add(ctx context.Context, symbol string, datetime time.Time, open decimal.Decimal, high decimal.Decimal, low decimal.Decimal, close decimal.Decimal, volume int64, fetchAt time.Time) error {
 	symbol = normalizeSymbol(symbol)
 	if !symbolPattern.MatchString(symbol) {
 		return ErrInvalidSymbol
 	}
-	err := s.stockPrices.Add(ctx, symbol, datetime, open, high, low, close, volume)
+	err := s.stockPrices.Add(ctx, symbol, datetime, open, high, low, close, volume, fetchAt)
 	if errors.Is(err, repository.ErrDuplicate) {
 		return nil // Repeating the same add is safe and creates no duplicate row.
 	}
