@@ -3,19 +3,24 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	identityv1 "github.com/MirkoMartinezB/DSBD_HW1/gen/identity/v1"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/config"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/database"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/grpcserver"
 	identityhttp "github.com/MirkoMartinezB/DSBD_HW1/internal/identity/http"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/repository"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/service"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/token"
+	"google.golang.org/grpc"
 )
 
 // main è il punto di ingresso del progetto, run restituisce gli errori
@@ -68,7 +73,7 @@ func run() error {
 		tokenManager,
 	)
 
-	server := &http.Server{
+	httpServer := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -77,29 +82,93 @@ func run() error {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	// ListenAndServe è bloccante, quindi gira in una goroutine mentre attendiamo lo stop
-	serverErr := make(chan error, 1)
-	go func() {
-		log.Printf("identity listening on %s", cfg.HTTPAddr)
-		serverErr <- server.ListenAndServe()
-	}()
+	// Il listener apre la porta TCP su cui arriveranno le chiamate gRPC
+	// viene creaato prima di avviare HTTP: se non riusciamo ad aprire la porta,
+	// il programma termina senza lasciare l'altro server attivo
+	grpcListener, err := net.Listen("tcp", cfg.GRPCAddr)
+	if err != nil {
+		return fmt.Errorf("listen for gRPC on %s: %w", cfg.GRPCAddr, err)
+	}
+	defer grpcListener.Close()
 
-	// Container e sistema operativo chiedono lo stop tramite SIGTERM o Ctrl+C
-	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// grpc.NewServer crea l'infrastruttura del server gRPC
+	grpcServer := grpc.NewServer()
+
+	// Registra il servizio generato da Protobuf e la sua implementazione
+	// L'implementazione delega le operazioni al FavoriteService
+	identityv1.RegisterFavoriteSymbolsServer(
+		grpcServer,
+		grpcserver.NewFavoriteSymbolsServer(favoriteService),
+	)
+
+	// Il sistema operativo invia SIGTERM quando il container viene fermato
+	signalCtx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
 	defer stop()
 
+	// Entrambi i metodi Serve sono bloccanti, quindi ciascun server viene
+	// avviato in una goroutine. Il buffer da 2 permette a entrambi di inviare
+	// un eventuale errore senza restare bloccati sul canale
+	serverErrors := make(chan error, 2)
+	go func() {
+		log.Printf("identity HTTP listening on %s", cfg.HTTPAddr)
+		serverErrors <- httpServer.ListenAndServe()
+	}()
+
+	go func() {
+		log.Printf("identity gRPC listening on %s", cfg.GRPCAddr)
+		serverErrors <- grpcServer.Serve(grpcListener)
+	}()
+
 	select {
-	case err := <-serverErr:
-		if !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
-	case <-signalCtx.Done():
-		// Lo shutdown graduale dà alle richieste in corso fino a 10 secondi per terminare
-		// questo permette di implementare il graceful shutdown visto a lezione
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	case serveErr := <-serverErrors:
+		// Se uno dei server termina, fermiamo anche l'altro
+		grpcServer.Stop()
+
+		shutdownCtx, cancel := context.WithTimeout(
+			context.Background(),
+			10*time.Second,
+		)
 		defer cancel()
-		if err := server.Shutdown(shutdownCtx); err != nil {
-			return err
+
+		// Shutdown HTTP attende la fine delle richieste HTTP in corso.
+		_ = httpServer.Shutdown(shutdownCtx)
+
+		// Questi errori indicano che il server è stato chiuso normalmente.
+		if serveErr != nil &&
+			!errors.Is(serveErr, http.ErrServerClosed) &&
+			!errors.Is(serveErr, grpc.ErrServerStopped) {
+			return fmt.Errorf("identity server stopped unexpectedly: %w", serveErr)
+		}
+
+	case <-signalCtx.Done():
+		// Diamo fino a 10 secondi alle richieste HTTP già iniziate per terminare
+		shutdownCtx, cancel := context.WithTimeout(
+			context.Background(),
+			10*time.Second,
+		)
+		defer cancel()
+
+		if err := httpServer.Shutdown(shutdownCtx); err != nil {
+			grpcServer.Stop()
+			return fmt.Errorf("shutdown HTTP server: %w", err)
+		}
+
+		// GracefulStop aspetta che le RPC già in corso terminino
+		// Se superano il timeout, Stop interrompe il server gRPC
+		grpcStopped := make(chan struct{})
+		go func() {
+			grpcServer.GracefulStop()
+			close(grpcStopped)
+		}()
+
+		select {
+		case <-grpcStopped:
+		case <-shutdownCtx.Done():
+			grpcServer.Stop()
 		}
 	}
 

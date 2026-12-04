@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package identity.v1;
+
+option go_package = "github.com/MirkoMartinezB/DSBD_HW1/gen/identity/v1;identityv1";
+
+import "google/protobuf/empty.proto";
+
+// Identity espone a Marketdata i simboli seguiti dagli utenti
+service FavoriteSymbols {
+  rpc ListPopularFavoriteSymbols(google.protobuf.Empty)
+      returns (ListPopularFavoriteSymbolsResponse);
+}
+
+message PopularSymbol {
+  string symbol = 1;
+  int64 favorite_count = 2;
+}
+
+message ListPopularFavoriteSymbolsResponse {
+  repeated PopularSymbol symbols = 1;
+}

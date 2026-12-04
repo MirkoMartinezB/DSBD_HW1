@@ -2,11 +2,8 @@ package service
 
 import (
 	"context"
-	"errors"
-	"time"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/models"
-	"github.com/shopspring/decimal"
 )
 
 // MarketDataProvider descrive i dati esterni che il service può richiedere
@@ -25,9 +22,9 @@ func NewMarketDataProviderService(marketDataProvider MarketDataProvider) *Market
 }
 
 func (m *MarketDataProviderService) FetchStocks(ctx context.Context) ([]models.Stock, error) {
-
+	return m.FetchStocks(ctx)
 }
 
 func (m *MarketDataProviderService) FetchDailyPrices(ctx context.Context, symbol string) ([]models.StockPrice, error) {
-
+	return m.FetchDailyPrices(ctx, symbol)
 }

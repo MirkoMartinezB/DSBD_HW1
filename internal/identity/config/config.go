@@ -14,6 +14,7 @@ type Config struct {
 	JWTKey      string
 	JWTIssuer   string
 	JWTAudience string
+	GRPCAddr    string
 	JWTTTL      time.Duration
 }
 
@@ -25,6 +26,7 @@ func Load() (Config, error) {
 		JWTKey:      os.Getenv("JWT_KEY"),
 		JWTIssuer:   valueOrDefault("JWT_ISSUER", "hw1-identity"),
 		JWTAudience: valueOrDefault("JWT_AUDIENCE", "hw1-services"),
+		GRPCAddr:    valueOrDefault("IDENTITY_GRPC_ADDR", ":9090"),
 	}
 
 	if cfg.DatabaseDSN == "" {

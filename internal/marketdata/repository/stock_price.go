@@ -2,13 +2,13 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/models"
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type StockPriceRepository struct {
@@ -19,22 +19,44 @@ func NewStockPriceRepository(db *gorm.DB) *StockPriceRepository {
 	return &StockPriceRepository{db: db}
 }
 
-func (r *StockPriceRepository) Add(ctx context.Context, symbol string, datetime time.Time, open decimal.Decimal, high decimal.Decimal, low decimal.Decimal, close decimal.Decimal, volume int64) error {
+func (r *StockPriceRepository) Add(ctx context.Context, symbol string, datetime time.Time, open decimal.Decimal, high decimal.Decimal, low decimal.Decimal, close decimal.Decimal, volume int64, fetchedAt time.Time) error {
 	stockPrice := models.StockPrice{
-		Symbol:   symbol,
-		Datetime: datetime,
-		Open:     open,
-		High:     high,
-		Low:      low,
-		Close:    close,
-		Volume:   volume,
+		Symbol:    symbol,
+		Datetime:  datetime,
+		Open:      open,
+		High:      high,
+		Low:       low,
+		Close:     close,
+		Volume:    volume,
+		FetchedAt: fetchedAt,
 	}
-	if err := r.db.WithContext(ctx).Create(&stockPrice).Error; err != nil {
-		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return ErrDuplicate
-		}
-		return fmt.Errorf("add stock price: %w", err)
+	return r.Upsert(ctx, stockPrice)
+}
+
+// Tramite l'upsert sfruttiamo gorm per simulare il vincolo sql
+// INSERT ... ON CONFLICT (symbol, datetime) DO UPDATE
+func (r *StockPriceRepository) Upsert(ctx context.Context, price models.StockPrice) error {
+	err := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{
+			Columns: []clause.Column{
+				{Name: "symbol"},
+				{Name: "datetime"},
+			},
+			DoUpdates: clause.AssignmentColumns([]string{
+				"open",
+				"high",
+				"low",
+				"close",
+				"volume",
+				"fetched_at",
+			}),
+		}).
+		Create(&price).Error
+
+	if err != nil {
+		return fmt.Errorf("upsert stock price for %s: %w", price.Symbol, err)
 	}
+
 	return nil
 }
 
