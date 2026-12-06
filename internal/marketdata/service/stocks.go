@@ -15,10 +15,11 @@ var (
 )
 
 type stockStore interface {
-	AddOrUpdate(context.Context, string, string, string, string, string, string) error
 	List(context.Context) ([]models.Stock, error)
 	ListByName(context.Context, string) ([]models.Stock, error)
 	Get(context.Context, string) (*models.Stock, error)
+	UpsertMany(context.Context, []models.Stock) error
+	Count(context.Context) (int64, error)
 }
 
 type StockService struct {
@@ -27,15 +28,6 @@ type StockService struct {
 
 func NewStockService(stocks stockStore) *StockService {
 	return &StockService{stocks: stocks}
-}
-
-func (s *StockService) AddOrUpdate(ctx context.Context, symbol string, name string, currency string, exchange string, country string, stockType string) error {
-	symbol = normalizeSymbol(symbol)
-	if !symbolPattern.MatchString(symbol) {
-		return ErrInvalidSymbol
-	}
-	err := s.stocks.AddOrUpdate(ctx, symbol, name, currency, exchange, country, stockType)
-	return err
 }
 
 func (s *StockService) List(ctx context.Context) ([]models.Stock, error) {
@@ -53,6 +45,29 @@ func (s *StockService) Get(ctx context.Context, symbol string) (*models.Stock, e
 	}
 	return s.stocks.Get(ctx, symbol)
 }
+
+// UpsertMany normalizza, scarta i simboli malformati e elimina copie ridondanti prima di scrivere
+func (s *StockService) UpsertMany(ctx context.Context, in []models.Stock) error {
+	out := make([]models.Stock, 0, len(in))
+	seen := make(map[string]struct{}, len(in))
+	for _, st := range in {
+		st.Symbol = normalizeSymbol(st.Symbol)
+		if !symbolPattern.MatchString(st.Symbol) {
+			continue
+		}
+		if _, dup := seen[st.Symbol]; dup {
+			continue
+		}
+		seen[st.Symbol] = struct{}{}
+		out = append(out, st)
+	}
+	if len(out) == 0 {
+		return errors.New("no valid stocks to save")
+	}
+	return s.stocks.UpsertMany(ctx, out)
+}
+
+func (s *StockService) Count(ctx context.Context) (int64, error) { return s.stocks.Count(ctx) }
 
 func normalizeSymbol(symbol string) string {
 	return strings.ToUpper(strings.TrimSpace(symbol))

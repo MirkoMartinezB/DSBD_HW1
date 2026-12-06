@@ -21,28 +21,6 @@ func NewStockRepository(db *gorm.DB) *StockRepository {
 	return &StockRepository{db: db}
 }
 
-func (r *StockRepository) AddOrUpdate(ctx context.Context, symbol string, name string, currency string, exchange string, country string, stockType string) error {
-	stock := models.Stock{Symbol: symbol, Name: name, Currency: currency, Exchange: exchange, Country: country, Type: stockType}
-	err := r.db.WithContext(ctx).
-		Clauses(clause.OnConflict{
-			Columns: []clause.Column{{Name: "symbol"}},
-			DoUpdates: clause.AssignmentColumns([]string{
-				"name",
-				"currency",
-				"exchange",
-				"country",
-				"type",
-			}),
-		}).
-		Create(&stock).Error
-
-	if err != nil {
-		return fmt.Errorf("add or update stock %s: %w", stock.Symbol, err)
-	}
-
-	return nil
-}
-
 func (r *StockRepository) List(ctx context.Context) ([]models.Stock, error) {
 	var stocks []models.Stock
 	if err := r.db.WithContext(ctx).
@@ -72,4 +50,31 @@ func (r *StockRepository) Get(ctx context.Context, symbol string) (*models.Stock
 		return nil, fmt.Errorf("get stock: %w", err)
 	}
 	return &stock, nil
+}
+
+// UpsertMany salva il catalogo in batch. Il chiamante deve passare simboli senza duplicati
+func (r *StockRepository) UpsertMany(ctx context.Context, stocks []models.Stock) error {
+	if len(stocks) == 0 {
+		return nil
+	}
+	err := r.db.WithContext(ctx).
+		Clauses(clause.OnConflict{
+			Columns: []clause.Column{{Name: "symbol"}},
+			DoUpdates: clause.AssignmentColumns([]string{
+				"name", "currency", "exchange", "country", "type",
+			}),
+		}).
+		CreateInBatches(stocks, 500).Error
+	if err != nil {
+		return fmt.Errorf("upsert %d stocks: %w", len(stocks), err)
+	}
+	return nil
+}
+
+func (r *StockRepository) Count(ctx context.Context) (int64, error) {
+	var total int64
+	if err := r.db.WithContext(ctx).Model(&models.Stock{}).Count(&total).Error; err != nil {
+		return 0, fmt.Errorf("count stocks: %w", err)
+	}
+	return total, nil
 }

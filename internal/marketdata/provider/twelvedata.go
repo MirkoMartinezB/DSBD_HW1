@@ -3,11 +3,13 @@ package provider
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/config"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/models"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/service"
 	"github.com/shopspring/decimal"
 	"github.com/twelvedata/twelvedata-go/twelvedata"
 )
@@ -28,24 +30,32 @@ func NewTwelveDataClient(cfg config.Config) (*TwelveDataClient, error) {
 }
 
 // FetchStocks recupera l'elenco degli stock filtrato per exchange e tipo (NASDAQ - common stock)
-// Sfrutto la paginazione presente nell'endpoint indicando
-// come outputsize 100 per avere performance costanti
+// Sfrutto la paginazione presente nell'endpoint indicando come outputsize 100 per avere performance costanti
 func (p *TwelveDataClient) FetchStocks(ctx context.Context) ([]models.Stock, error) {
 	stocks := make([]models.Stock, 0)
+	seen := make(map[string]struct{})
 
-	for page := int64(1); ; page++ {
-		resp, _, err := p.client.ReferenceDataAPI.GetStocks(ctx).
+	// Il tetto di pagine e il controllo sui simboli nuovi evitano un ciclo infinito
+	// se l'endpoint ignorasse la paginazione e restituisse sempre lo stesso elenco
+	for page := int64(1); page <= maxCatalogPages; page++ {
+		resp, httpResp, err := p.client.ReferenceDataAPI.GetStocks(ctx).
 			Exchange(p.config.StockExchange).
 			Type_(twelvedata.TypeEnum(p.config.StockType)).
 			Page(page).
 			Outputsize(100).
 			Execute()
 		if err != nil {
-			return nil, fmt.Errorf("request stock catalog from Twelve Data: %w", err)
+			return nil, mapProviderError("stock catalog", httpResp, err)
 		}
 
 		items := resp.GetData()
+		newItems := 0
 		for _, item := range items {
+			if _, duplicate := seen[item.GetSymbol()]; duplicate {
+				continue
+			}
+			seen[item.GetSymbol()] = struct{}{}
+			newItems++
 			stocks = append(stocks, models.Stock{
 				Symbol:   item.GetSymbol(),
 				Name:     item.GetName(),
@@ -56,7 +66,7 @@ func (p *TwelveDataClient) FetchStocks(ctx context.Context) ([]models.Stock, err
 			})
 		}
 
-		if len(items) < 100 {
+		if len(items) < 100 || newItems == 0 {
 			break
 		}
 		// Dato che il numero di stock è molto grande ed il rate è di 8 al minuto
@@ -71,13 +81,13 @@ func (p *TwelveDataClient) FetchStocks(ctx context.Context) ([]models.Stock, err
 }
 
 func (p *TwelveDataClient) FetchDailyPrices(ctx context.Context, symbol string) ([]models.StockPrice, error) {
-	resp, _, err := p.client.MarketDataAPI.GetTimeSeries(ctx).
+	resp, httpResp, err := p.client.MarketDataAPI.GetTimeSeries(ctx).
 		Symbol(symbol).
 		Interval(twelvedata.IntervalEnum(p.config.Interval)).
 		Outputsize(30).
 		Execute()
 	if err != nil {
-		return nil, fmt.Errorf("request time series for %s from Twelve Data: %w", symbol, err)
+		return nil, mapProviderError(symbol, httpResp, err)
 	}
 
 	fetchedAt := time.Now().UTC()
@@ -140,4 +150,24 @@ func wait(ctx context.Context, duration time.Duration) error {
 	case <-timer.C:
 		return nil
 	}
+}
+
+// maxCatalogPages limita le pagine richieste: 100 titoli a pagina, quindi 200 pagine bastano di molto
+const maxCatalogPages = 200
+
+// mapProviderError traduce l'errore del provider in quelli del service, così il service
+// non conosce HTTP: ErrRateLimited ferma il ciclo, ErrSymbolNotFound non si ritenta subito.
+//
+// DA VERIFICARE con una chiamata reale: che Execute() restituisca *http.Response come secondo
+// valore, e come Twelve Data segnali un simbolo inesistente (HTTP 400/404 oppure 200 con errore).
+func mapProviderError(what string, httpResp *http.Response, err error) error {
+	if httpResp != nil {
+		switch httpResp.StatusCode {
+		case http.StatusTooManyRequests:
+			return fmt.Errorf("%w (%s): %v", service.ErrRateLimited, what, err)
+		case http.StatusBadRequest, http.StatusNotFound:
+			return fmt.Errorf("%w (%s): %v", service.ErrSymbolNotFound, what, err)
+		}
+	}
+	return fmt.Errorf("request %s from Twelve Data: %w", what, err)
 }

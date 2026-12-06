@@ -22,9 +22,9 @@ func NewMarketDataProviderService(marketDataProvider MarketDataProvider) *Market
 }
 
 func (m *MarketDataProviderService) FetchStocks(ctx context.Context) ([]models.Stock, error) {
-	return m.FetchStocks(ctx)
+	return m.marketDataProvider.FetchStocks(ctx)
 }
 
 func (m *MarketDataProviderService) FetchDailyPrices(ctx context.Context, symbol string) ([]models.StockPrice, error) {
-	return m.FetchDailyPrices(ctx, symbol)
+	return m.marketDataProvider.FetchDailyPrices(ctx, symbol)
 }

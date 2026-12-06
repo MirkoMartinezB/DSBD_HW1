@@ -6,13 +6,12 @@ import (
 	"time"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/models"
-	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/repository"
-	"github.com/shopspring/decimal"
 )
 
 type stockPriceStore interface {
-	Add(context.Context, string, time.Time, decimal.Decimal, decimal.Decimal, decimal.Decimal, decimal.Decimal, int64, time.Time) error
-	ListDaily(context.Context, string, time.Time) ([]models.StockPrice, error)
+	UpsertMany(context.Context, []models.StockPrice) error
+	ListDaily(context.Context, []string, time.Time) ([]models.StockPrice, error)
+	ListLasts(context.Context, []string) ([]models.StockPrice, error)
 }
 
 type StockPriceService struct {
@@ -23,17 +22,33 @@ func NewStockPriceService(stockPrices stockPriceStore) *StockPriceService {
 	return &StockPriceService{stockPrices: stockPrices}
 }
 
-func (s *StockPriceService) Add(ctx context.Context, symbol string, datetime time.Time, open decimal.Decimal, high decimal.Decimal, low decimal.Decimal, close decimal.Decimal, volume int64, fetchAt time.Time) error {
-	symbol = normalizeSymbol(symbol)
-	if !symbolPattern.MatchString(symbol) {
-		return ErrInvalidSymbol
+// UpsertMany permette di aggiornare o inserire in batch i prezzi di stock differenti
+// prima di lasciare al repo l'inserimento del dato effettua dei controlli su eventuali duplicati
+// e sulla presenza di dati non in formato corretto
+func (s *StockPriceService) UpsertMany(ctx context.Context, in []models.StockPrice) error {
+	out := make([]models.StockPrice, 0, len(in))
+	seen := make(map[string]struct{}, len(in))
+	for _, st := range in {
+		st.Symbol = normalizeSymbol(st.Symbol)
+		if !symbolPattern.MatchString(st.Symbol) {
+			continue
+		}
+		if _, dup := seen[st.Symbol]; dup {
+			continue
+		}
+		seen[st.Symbol] = struct{}{}
+		out = append(out, st)
 	}
-	err := s.stockPrices.Add(ctx, symbol, datetime, open, high, low, close, volume, fetchAt)
-	if errors.Is(err, repository.ErrDuplicate) {
-		return nil // Repeating the same add is safe and creates no duplicate row.
+	if len(out) == 0 {
+		return errors.New("no valid stocks to save")
 	}
-	return err
+	return s.stockPrices.UpsertMany(ctx, out)
 }
-func (s *StockPriceService) ListDaily(ctx context.Context, symbol string, date time.Time) ([]models.StockPrice, error) {
+
+func (s *StockPriceService) ListDaily(ctx context.Context, symbol []string, date time.Time) ([]models.StockPrice, error) {
 	return s.stockPrices.ListDaily(ctx, symbol, date)
+}
+
+func (s *StockPriceService) ListLast(ctx context.Context, symbol []string) ([]models.StockPrice, error) {
+	return s.stockPrices.ListLasts(ctx, symbol)
 }
