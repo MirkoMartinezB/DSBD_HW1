@@ -40,18 +40,20 @@ func (r *StockPriceRepository) UpsertMany(ctx context.Context, prices []models.S
 	return nil
 }
 
+// ListDaily restituisce la lista dei prezzi di una slice di simboli di un determinato giorno
 func (r *StockPriceRepository) ListDaily(ctx context.Context, symbols []string, date time.Time) ([]models.StockPrice, error) {
 	var stockPrices []models.StockPrice
 	day := date.Format("2006-01-02")
 	if err := r.db.WithContext(ctx).
 		Where("symbol IN ? AND DATE(datetime) = ?", symbols, day).
-		Order("datetime DESC").
+		Order("symbol, datetime DESC").
 		Find(&stockPrices).Error; err != nil {
 		return nil, fmt.Errorf("list stock prices: %w", err)
 	}
 	return stockPrices, nil
 }
 
+// ListLasts restituisce l'elenco dei prezzi di più recenti una slice di simboli
 func (r *StockPriceRepository) ListLasts(ctx context.Context, symbols []string) ([]models.StockPrice, error) {
 	if len(symbols) == 0 {
 		return nil, nil
@@ -63,6 +65,28 @@ func (r *StockPriceRepository) ListLasts(ctx context.Context, symbols []string) 
 		Order("symbol, datetime DESC").
 		Find(&stockPrices).Error; err != nil {
 		return nil, fmt.Errorf("list last stock prices: %w", err)
+	}
+	return stockPrices, nil
+}
+
+// ListPeriod restituisce l'elenco dei prezzi di una slice di simboli per un determinato periodo
+func (r *StockPriceRepository) ListPeriod(ctx context.Context, symbols []string, begin, end time.Time) ([]models.StockPrice, error) {
+	if len(symbols) == 0 {
+		return nil, nil
+	}
+	// Pulizia dell'intervallo
+	begin = time.Date(begin.Year(), begin.Month(), begin.Year(), 0, 0, 0, 0, time.UTC)
+	end = begin.AddDate(0, 0, 1).Add(-time.Nanosecond)
+	if !begin.Before(end) {
+		return nil, fmt.Errorf("invalid period: begin (%s) must be before or equal to end (%s)", begin, end)
+	}
+
+	var stockPrices []models.StockPrice
+	if err := r.db.WithContext(ctx).
+		Where("symbol IN ? AND datetime >= ? and datetime <=", symbols, begin, end).
+		Order("symbol asc, datetime DESC").
+		Find(&stockPrices).Error; err != nil {
+		return nil, fmt.Errorf("list stock prices: %w", err)
 	}
 	return stockPrices, nil
 }

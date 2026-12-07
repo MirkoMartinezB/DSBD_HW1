@@ -12,6 +12,7 @@ type stockPriceStore interface {
 	UpsertMany(context.Context, []models.StockPrice) error
 	ListDaily(context.Context, []string, time.Time) ([]models.StockPrice, error)
 	ListLasts(context.Context, []string) ([]models.StockPrice, error)
+	ListPeriod(context.Context, []string, time.Time, time.Time) ([]models.StockPrice, error)
 }
 
 type StockPriceService struct {
@@ -45,10 +46,14 @@ func (s *StockPriceService) UpsertMany(ctx context.Context, in []models.StockPri
 	return s.stockPrices.UpsertMany(ctx, out)
 }
 
-func (s *StockPriceService) ListDaily(ctx context.Context, symbol []string, date time.Time) ([]models.StockPrice, error) {
-	return s.stockPrices.ListDaily(ctx, symbol, date)
+func (s *StockPriceService) ListDaily(ctx context.Context, symbols []string, date time.Time) ([]models.StockPrice, error) {
+	return s.stockPrices.ListDaily(ctx, symbols, date)
 }
 
-func (s *StockPriceService) ListLast(ctx context.Context, symbol []string) ([]models.StockPrice, error) {
-	return s.stockPrices.ListLasts(ctx, symbol)
+func (s *StockPriceService) ListLast(ctx context.Context, symbols []string) ([]models.StockPrice, error) {
+	return s.stockPrices.ListLasts(ctx, symbols)
+}
+
+func (s *StockPriceService) ListPeriod(ctx context.Context, symbols []string, begin, end time.Time) ([]models.StockPrice, error) {
+	return s.stockPrices.ListPeriod(ctx, symbols, begin, end)
 }

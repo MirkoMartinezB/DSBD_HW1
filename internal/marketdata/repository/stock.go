@@ -21,6 +21,7 @@ func NewStockRepository(db *gorm.DB) *StockRepository {
 	return &StockRepository{db: db}
 }
 
+// List restituisce l'elenco completo delle stock
 func (r *StockRepository) List(ctx context.Context) ([]models.Stock, error) {
 	var stocks []models.Stock
 	if err := r.db.WithContext(ctx).
@@ -31,6 +32,7 @@ func (r *StockRepository) List(ctx context.Context) ([]models.Stock, error) {
 	return stocks, nil
 }
 
+// ListByName restituisce le stocks per contenuto di nome
 func (r *StockRepository) ListByName(ctx context.Context, name string) ([]models.Stock, error) {
 	var stocks []models.Stock
 	if err := r.db.WithContext(ctx).
@@ -42,6 +44,7 @@ func (r *StockRepository) ListByName(ctx context.Context, name string) ([]models
 	return stocks, nil
 }
 
+// Get restituisce la singola stock ricercata per simbolo
 func (r *StockRepository) Get(ctx context.Context, symbol string) (*models.Stock, error) {
 	var stock models.Stock
 	if err := r.db.WithContext(ctx).
@@ -71,6 +74,8 @@ func (r *StockRepository) UpsertMany(ctx context.Context, stocks []models.Stock)
 	return nil
 }
 
+// Count restituisce il numero di stocks presenti nel db, viene utilizzato per
+// popolare la tabella fuori dalle schedulazioni pianificate
 func (r *StockRepository) Count(ctx context.Context) (int64, error) {
 	var total int64
 	if err := r.db.WithContext(ctx).Model(&models.Stock{}).Count(&total).Error; err != nil {
