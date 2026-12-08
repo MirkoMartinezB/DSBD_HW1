@@ -15,5 +15,5 @@ type TrackedSymbol struct {
 	Stock        Stock      `gorm:"foreignKey:Symbol;references:Symbol;constraint:OnDelete:CASCADE"`
 	LastSeenAt   time.Time  `gorm:"not null;index"`
 	LastSyncedAt *time.Time // nil = prezzi mai scaricati
-	NextSyncedAt *time.Time `gorm:"index"` // nil = scarica subito i prezzi
+	NextSyncAt   *time.Time `gorm:"index"` // nil = scarica subito i prezzi
 }

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -11,13 +12,15 @@ import (
 )
 
 var (
-	ErrInvalidSymbol = errors.New("invalid symbol")
-	symbolPattern    = regexp.MustCompile(`^[A-Z0-9][A-Z0-9.-]{0,15}$`)
+	ErrInvalidSymbol      = errors.New("invalid symbol")
+	ErrUnknownSymbol      = errors.New("unknown symbol")
+	ErrCatalogUnavailable = errors.New("symbol catalog unavailable")
+	symbolPattern         = regexp.MustCompile(`^[A-Z0-9][A-Z0-9.-]{0,15}$`)
 )
 
 // favoriteStore espone al service solo le operazioni di persistenza necessarie
 // il servizio dipenderà quindi da questa interfaccia permettendo di garantire
-// alta coesione e basso accomppiamento con il repo concreto in modo da facilitarne sostituzioni o modifche
+// alta coesione e basso accoppiamento con il repo concreto in modo da facilitarne sostituzioni o modifiche
 type favoriteStore interface {
 	Add(context.Context, int64, string) error
 	Remove(context.Context, int64, string) error
@@ -25,26 +28,38 @@ type favoriteStore interface {
 	ListPopularSymbols(ctx context.Context) ([]models.PopularSymbol, error)
 }
 
+type symbolValidator interface {
+	ValidateSymbol(context.Context, string) (bool, error)
+}
 type FavoriteService struct {
 	favorites favoriteStore
+	catalog   symbolValidator
 }
 
-func NewFavoriteService(favorites favoriteStore) *FavoriteService {
-	return &FavoriteService{favorites: favorites}
+func NewFavoriteService(favorites favoriteStore, catalog symbolValidator) *FavoriteService {
+	return &FavoriteService{favorites: favorites, catalog: catalog}
 }
 
 type PopularSymbol = models.PopularSymbol
 
-// l'operazione Add è resa idempotenti tramite l'uso dei vincoli del db
-// mentre le operazioni Remove e List sono naturalmente idempotenti
+// Add è un'operazione resa idempotente tramite l'uso dei vincoli del db,
+// le operazioni Remove e List sono naturalmente idempotenti
 func (s *FavoriteService) Add(ctx context.Context, userID int64, symbol string) error {
 	symbol = normalizeSymbol(symbol)
 	if !symbolPattern.MatchString(symbol) {
 		return ErrInvalidSymbol
 	}
-	err := s.favorites.Add(ctx, userID, symbol)
+	exists, err := s.catalog.ValidateSymbol(ctx, symbol)
+	if err != nil {
+		// Marketdata non risponde o il catalogo è ancora vuoto
+		return fmt.Errorf("%w: %v", ErrCatalogUnavailable, err)
+	}
+	if !exists {
+		return ErrUnknownSymbol
+	}
+	err = s.favorites.Add(ctx, userID, symbol)
 	if errors.Is(err, repository.ErrDuplicate) {
-		return nil // Repeating the same add is safe and creates no duplicate row.
+		return nil // Operazioni ripetute sono safe
 	}
 	return err
 }

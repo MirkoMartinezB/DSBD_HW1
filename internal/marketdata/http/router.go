@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/database"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/shared/token"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -13,7 +14,7 @@ import (
 // NewRouter crea l'engine Gin e registra tutte le rotte HTTP di MarketData
 // iniettiamo in ingresso i vari handler, non abbiamo bisogno di middlerware
 // in quanto le informazioni sono in sola lettura quindi non c'è bisogno di passare un JWT
-func NewRouter(db *gorm.DB, stocks *StockHandler, stockPrices *StockPriceHandler) *gin.Engine {
+func NewRouter(db *gorm.DB, stocks *StockHandler, stockPrices *StockPriceHandler, tokens *token.Manager) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
 
@@ -33,11 +34,14 @@ func NewRouter(db *gorm.DB, stocks *StockHandler, stockPrices *StockPriceHandler
 	})
 
 	// Questi end-point non richiedono alcun tipo di autenticazioni per essere utilizzati
-	router.GET("/stocks", stocks.List)
-	router.GET("/stocks/:symbol", stocks.Get)
 
-	router.GET("/prices", stockPrices.ListDaily)
-	router.GET("/prices/latest", stockPrices.ListLast)
-	router.GET("/prices/period", stockPrices.ListPeriod)
+	protected := router.Group("")
+	protected.Use(token.RequireJWT(tokens))
+	protected.GET("/stocks", stocks.List)
+	protected.GET("/stocks/:symbol", stocks.Get)
+	protected.GET("/prices", stockPrices.ListDaily)
+	protected.GET("/prices/latest", stockPrices.ListLast)
+	protected.GET("/prices/period", stockPrices.ListPeriod)
+
 	return router
 }

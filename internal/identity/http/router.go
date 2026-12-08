@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/database"
-	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/token"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/shared/token"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -38,7 +38,7 @@ func NewRouter(db *gorm.DB, auth *AuthHandler, favorites *FavoriteHandler, token
 
 	// In questo contesto solo favorites richiede autenticazione tramite JWT
 	protected := router.Group("")
-	protected.Use(RequireJWT(tokens))
+	protected.Use(token.RequireJWT(tokens))
 	protected.GET("/favorites", favorites.List)
 	protected.POST("/favorites", favorites.Add)
 	protected.DELETE("/favorites/:symbol", favorites.Remove)

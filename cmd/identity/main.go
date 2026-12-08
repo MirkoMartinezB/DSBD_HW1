@@ -17,9 +17,10 @@ import (
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/database"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/grpcserver"
 	identityhttp "github.com/MirkoMartinezB/DSBD_HW1/internal/identity/http"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/marketdataclient"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/repository"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/service"
-	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/token"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/shared/token"
 	"google.golang.org/grpc"
 )
 
@@ -56,15 +57,22 @@ func run() error {
 		return err
 	}
 
+	// client che effettuerà le chiamate gRPC verso marketdata
+	marketdataClient, err := marketdataclient.New(cfg.GRPCAddrMarketData)
+	if err != nil {
+		return err
+	}
+	defer marketdataClient.Close()
+
 	// Qui si compongono le dipendenze: gli handler chiamano i service, che usano i repository.
-	// Questo permette di ottenere alta coesione tramite DI ma basso accoppiamento fra servizio e repository
+	// questo permette di ottenere alta coesione tramite DI ma basso accoppiamento fra servizio e repository
 	userRepository := repository.NewUserRepository(db)
 	favoriteRepository := repository.NewFavoriteRepository(db)
 	// Le richieste vengono protette tramite un JWT che viene rilasciato durante il login
 	// tutto questo viene orchstrato da un token manager
 	tokenManager := token.NewManager(cfg.JWTKey, cfg.JWTIssuer, cfg.JWTAudience, cfg.JWTTTL)
 	authService := service.NewAuthService(userRepository, tokenManager)
-	favoriteService := service.NewFavoriteService(favoriteRepository)
+	favoriteService := service.NewFavoriteService(favoriteRepository, marketdataClient)
 
 	router := identityhttp.NewRouter(
 		db,
@@ -85,9 +93,9 @@ func run() error {
 	// Il listener apre la porta TCP su cui arriveranno le chiamate gRPC
 	// viene creaato prima di avviare HTTP: se non riusciamo ad aprire la porta,
 	// il programma termina senza lasciare l'altro server attivo
-	grpcListener, err := net.Listen("tcp", cfg.GRPCAddr)
+	grpcListener, err := net.Listen("tcp", cfg.GRPCAddrIdentity)
 	if err != nil {
-		return fmt.Errorf("listen for gRPC on %s: %w", cfg.GRPCAddr, err)
+		return fmt.Errorf("listen for gRPC on %s: %w", cfg.GRPCAddrIdentity, err)
 	}
 	defer grpcListener.Close()
 
@@ -119,7 +127,7 @@ func run() error {
 	}()
 
 	go func() {
-		log.Printf("identity gRPC listening on %s", cfg.GRPCAddr)
+		log.Printf("identity gRPC listening on %s", cfg.GRPCAddrIdentity)
 		serverErrors <- grpcServer.Serve(grpcListener)
 	}()
 
@@ -134,10 +142,10 @@ func run() error {
 		)
 		defer cancel()
 
-		// Shutdown HTTP attende la fine delle richieste HTTP in corso.
+		// Shutdown HTTP attende la fine delle richieste HTTP in corso
 		_ = httpServer.Shutdown(shutdownCtx)
 
-		// Questi errori indicano che il server è stato chiuso normalmente.
+		// Questi errori indicano che il server è stato chiuso normalmente
 		if serveErr != nil &&
 			!errors.Is(serveErr, http.ErrServerClosed) &&
 			!errors.Is(serveErr, grpc.ErrServerStopped) {

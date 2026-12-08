@@ -1,15 +1,14 @@
-package http
+package token
 
 import (
 	"strconv"
 	"strings"
 
-	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/token"
 	"github.com/gin-gonic/gin"
 )
 
 // RequireJWT è middleware Gin: verifica il Bearer token prima di chiamare l'handler
-func RequireJWT(tokens *token.Manager) gin.HandlerFunc {
+func RequireJWT(tokens *Manager) gin.HandlerFunc {
 	return func(context *gin.Context) {
 		header := context.GetHeader("Authorization")
 		parts := strings.Fields(header)

@@ -9,24 +9,26 @@ import (
 
 // Config raccoglie la configurazione letta dall'ambiente all'avvio del container
 type Config struct {
-	HTTPAddr    string
-	DatabaseDSN string
-	JWTKey      string
-	JWTIssuer   string
-	JWTAudience string
-	GRPCAddr    string
-	JWTTTL      time.Duration
+	HTTPAddr           string
+	DatabaseDSN        string
+	JWTKey             string
+	JWTIssuer          string
+	JWTAudience        string
+	GRPCAddrIdentity   string
+	GRPCAddrMarketData string
+	JWTTTL             time.Duration
 }
 
 // Load applica i valori predefiniti e interrompe l'avvio se manca una variabile obbligatoria
 func Load() (Config, error) {
 	cfg := Config{
-		HTTPAddr:    valueOrDefault("IDENTITY_HTTP_ADDR", ":8080"),
-		DatabaseDSN: strings.TrimSpace(os.Getenv("IDENTITY_DATABASE_DSN")),
-		JWTKey:      os.Getenv("JWT_KEY"),
-		JWTIssuer:   valueOrDefault("JWT_ISSUER", "hw1-identity"),
-		JWTAudience: valueOrDefault("JWT_AUDIENCE", "hw1-services"),
-		GRPCAddr:    valueOrDefault("IDENTITY_GRPC_ADDR", ":9090"),
+		HTTPAddr:           valueOrDefault("IDENTITY_HTTP_ADDR", ":8080"),
+		DatabaseDSN:        strings.TrimSpace(os.Getenv("IDENTITY_DATABASE_DSN")),
+		JWTKey:             os.Getenv("JWT_KEY"),
+		JWTIssuer:          valueOrDefault("JWT_ISSUER", "hw1-identity"),
+		JWTAudience:        valueOrDefault("JWT_AUDIENCE", "hw1-services"),
+		GRPCAddrIdentity:   valueOrDefault("IDENTITY_GRPC_ADDR", ":9090"),
+		GRPCAddrMarketData: valueOrDefault("MARKETDATA_GRPC_TARGET", "marketdata:9091"),
 	}
 
 	if cfg.DatabaseDSN == "" {

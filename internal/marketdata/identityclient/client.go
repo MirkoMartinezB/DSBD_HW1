@@ -55,7 +55,7 @@ func (c *Client) ListPopularSymbols(ctx context.Context) ([]string, error) {
 	return symbols, nil
 }
 
-// Close rilascia la connessione quando Marketdata si arresta.
+// Close rilascia la connessione
 func (c *Client) Close() error {
 	return c.connection.Close()
 }

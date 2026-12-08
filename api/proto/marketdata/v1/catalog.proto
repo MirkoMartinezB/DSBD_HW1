@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package marketdata.v1;
+
+option go_package = "github.com/MirkoMartinezB/DSBD_HW1/gen/marketdata/v1;marketdatav1";
+
+// Marketdata verifica i simboli che Identity vorrebbe aggiungere ai preferiti
+service StockCatalog  {
+  rpc ValidateSymbol(ValidateSymbolRequest) returns (ValidateSymbolResponse);
+}
+
+message ValidateSymbolRequest {
+  string symbol = 1;
+}
+
+message ValidateSymbolResponse {
+  bool exists = 1;
+}

@@ -75,15 +75,12 @@ func (r *StockPriceRepository) ListPeriod(ctx context.Context, symbols []string,
 		return nil, nil
 	}
 	// Pulizia dell'intervallo
-	begin = time.Date(begin.Year(), begin.Month(), begin.Year(), 0, 0, 0, 0, time.UTC)
+	begin = time.Date(begin.Year(), begin.Month(), begin.Day(), 0, 0, 0, 0, time.UTC)
 	end = begin.AddDate(0, 0, 1).Add(-time.Nanosecond)
-	if !begin.Before(end) {
-		return nil, fmt.Errorf("invalid period: begin (%s) must be before or equal to end (%s)", begin, end)
-	}
 
 	var stockPrices []models.StockPrice
 	if err := r.db.WithContext(ctx).
-		Where("symbol IN ? AND datetime >= ? and datetime <=", symbols, begin, end).
+		Where("symbol IN ? AND datetime >= ? and datetime <= ?", symbols, begin, end).
 		Order("symbol asc, datetime DESC").
 		Find(&stockPrices).Error; err != nil {
 		return nil, fmt.Errorf("list stock prices: %w", err)

@@ -28,17 +28,24 @@ func NewStockPriceService(stockPrices stockPriceStore) *StockPriceService {
 // e sulla presenza di dati non in formato corretto
 func (s *StockPriceService) UpsertMany(ctx context.Context, in []models.StockPrice) error {
 	out := make([]models.StockPrice, 0, len(in))
-	seen := make(map[string]struct{}, len(in))
-	for _, st := range in {
-		st.Symbol = normalizeSymbol(st.Symbol)
-		if !symbolPattern.MatchString(st.Symbol) {
+	type priceKey struct {
+		symbol string
+		at     time.Time
+	}
+	seen := make(map[priceKey]struct{}, len(in))
+
+	for _, stockPrice := range in {
+		stockPrice.Symbol = normalizeSymbol(stockPrice.Symbol)
+		if !symbolPattern.MatchString(stockPrice.Symbol) {
 			continue
 		}
-		if _, dup := seen[st.Symbol]; dup {
+		key := priceKey{stockPrice.Symbol, stockPrice.Datetime}
+
+		if _, dup := seen[key]; dup {
 			continue
 		}
-		seen[st.Symbol] = struct{}{}
-		out = append(out, st)
+		seen[key] = struct{}{}
+		out = append(out, stockPrice)
 	}
 	if len(out) == 0 {
 		return errors.New("no valid stocks to save")

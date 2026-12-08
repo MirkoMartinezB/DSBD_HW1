@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-var ErrDuplicate = errors.New("record already exists")
+var ErrNotFound = errors.New("stock not found")
 
 // StockRepository contiene le query GORM
 type StockRepository struct {
@@ -47,9 +47,14 @@ func (r *StockRepository) ListByName(ctx context.Context, name string) ([]models
 // Get restituisce la singola stock ricercata per simbolo
 func (r *StockRepository) Get(ctx context.Context, symbol string) (*models.Stock, error) {
 	var stock models.Stock
-	if err := r.db.WithContext(ctx).
+
+	err := r.db.WithContext(ctx).
 		Where("symbol = ?", symbol).
-		First(&stock).Error; err != nil {
+		First(&stock).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
 		return nil, fmt.Errorf("get stock: %w", err)
 	}
 	return &stock, nil

@@ -49,11 +49,11 @@ func (r *TrackedSymbolRepository) Upsert(ctx context.Context, trackedSymbol mode
 	return nil
 }
 
-func (r *TrackedSymbolRepository) TraceSync(ctx context.Context, symbol string, syncedAt, nextSyncedAt time.Time) error {
+func (r *TrackedSymbolRepository) TraceSync(ctx context.Context, symbol string, syncedAt, nextSyncAt time.Time) error {
 	trackedSymbol := models.TrackedSymbol{
 		Symbol:       symbol,
 		LastSyncedAt: &syncedAt,
-		NextSyncedAt: &nextSyncedAt,
+		NextSyncAt:   &nextSyncAt,
 	}
 	return r.Upsert(ctx, trackedSymbol, "last_synced_at", "next_synced_at")
 }

@@ -7,10 +7,12 @@ import (
 	"strings"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/models"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/marketdata/repository"
 )
 
 var (
 	ErrInvalidSymbol = errors.New("invalid symbol")
+	ErrStockNotFound = errors.New("stock not found")
 	symbolPattern    = regexp.MustCompile(`^[A-Z0-9][A-Z0-9.-]{0,15}$`)
 )
 
@@ -43,7 +45,11 @@ func (s *StockService) Get(ctx context.Context, symbol string) (*models.Stock, e
 	if !symbolPattern.MatchString(symbol) {
 		return nil, ErrInvalidSymbol
 	}
-	return s.stocks.Get(ctx, symbol)
+	stock, err := s.stocks.Get(ctx, symbol)
+	if errors.Is(err, repository.ErrNotFound) {
+		return nil, ErrStockNotFound
+	}
+	return stock, err
 }
 
 // UpsertMany normalizza, scarta i simboli malformati e elimina copie ridondanti prima di scrivere
