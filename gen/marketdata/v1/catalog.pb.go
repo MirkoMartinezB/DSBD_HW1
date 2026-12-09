@@ -109,6 +109,110 @@ func (x *ValidateSymbolResponse) GetExists() bool {
 	return false
 }
 
+type GetLastPriceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Symbol        string                 `protobuf:"bytes,1,opt,name=symbol,proto3" json:"symbol,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLastPriceRequest) Reset() {
+	*x = GetLastPriceRequest{}
+	mi := &file_api_proto_marketdata_v1_catalog_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLastPriceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLastPriceRequest) ProtoMessage() {}
+
+func (x *GetLastPriceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_marketdata_v1_catalog_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLastPriceRequest.ProtoReflect.Descriptor instead.
+func (*GetLastPriceRequest) Descriptor() ([]byte, []int) {
+	return file_api_proto_marketdata_v1_catalog_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetLastPriceRequest) GetSymbol() string {
+	if x != nil {
+		return x.Symbol
+	}
+	return ""
+}
+
+type GetLastPriceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Symbol        string                 `protobuf:"bytes,1,opt,name=symbol,proto3" json:"symbol,omitempty"`
+	Close         string                 `protobuf:"bytes,2,opt,name=close,proto3" json:"close,omitempty"`
+	Datetime      string                 `protobuf:"bytes,3,opt,name=datetime,proto3" json:"datetime,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLastPriceResponse) Reset() {
+	*x = GetLastPriceResponse{}
+	mi := &file_api_proto_marketdata_v1_catalog_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLastPriceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLastPriceResponse) ProtoMessage() {}
+
+func (x *GetLastPriceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_marketdata_v1_catalog_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLastPriceResponse.ProtoReflect.Descriptor instead.
+func (*GetLastPriceResponse) Descriptor() ([]byte, []int) {
+	return file_api_proto_marketdata_v1_catalog_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetLastPriceResponse) GetSymbol() string {
+	if x != nil {
+		return x.Symbol
+	}
+	return ""
+}
+
+func (x *GetLastPriceResponse) GetClose() string {
+	if x != nil {
+		return x.Close
+	}
+	return ""
+}
+
+func (x *GetLastPriceResponse) GetDatetime() string {
+	if x != nil {
+		return x.Datetime
+	}
+	return ""
+}
+
 var File_api_proto_marketdata_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_api_proto_marketdata_v1_catalog_proto_rawDesc = "" +
@@ -117,9 +221,16 @@ const file_api_proto_marketdata_v1_catalog_proto_rawDesc = "" +
 	"\x15ValidateSymbolRequest\x12\x16\n" +
 	"\x06symbol\x18\x01 \x01(\tR\x06symbol\"0\n" +
 	"\x16ValidateSymbolResponse\x12\x16\n" +
-	"\x06exists\x18\x01 \x01(\bR\x06exists2m\n" +
+	"\x06exists\x18\x01 \x01(\bR\x06exists\"-\n" +
+	"\x13GetLastPriceRequest\x12\x16\n" +
+	"\x06symbol\x18\x01 \x01(\tR\x06symbol\"`\n" +
+	"\x14GetLastPriceResponse\x12\x16\n" +
+	"\x06symbol\x18\x01 \x01(\tR\x06symbol\x12\x14\n" +
+	"\x05close\x18\x02 \x01(\tR\x05close\x12\x1a\n" +
+	"\bdatetime\x18\x03 \x01(\tR\bdatetime2\xc6\x01\n" +
 	"\fStockCatalog\x12]\n" +
-	"\x0eValidateSymbol\x12$.marketdata.v1.ValidateSymbolRequest\x1a%.marketdata.v1.ValidateSymbolResponseBCZAgithub.com/MirkoMartinezB/DSBD_HW1/gen/marketdata/v1;marketdatav1b\x06proto3"
+	"\x0eValidateSymbol\x12$.marketdata.v1.ValidateSymbolRequest\x1a%.marketdata.v1.ValidateSymbolResponse\x12W\n" +
+	"\fGetLastPrice\x12\".marketdata.v1.GetLastPriceRequest\x1a#.marketdata.v1.GetLastPriceResponseBCZAgithub.com/MirkoMartinezB/DSBD_HW1/gen/marketdata/v1;marketdatav1b\x06proto3"
 
 var (
 	file_api_proto_marketdata_v1_catalog_proto_rawDescOnce sync.Once
@@ -133,16 +244,20 @@ func file_api_proto_marketdata_v1_catalog_proto_rawDescGZIP() []byte {
 	return file_api_proto_marketdata_v1_catalog_proto_rawDescData
 }
 
-var file_api_proto_marketdata_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_api_proto_marketdata_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_api_proto_marketdata_v1_catalog_proto_goTypes = []any{
 	(*ValidateSymbolRequest)(nil),  // 0: marketdata.v1.ValidateSymbolRequest
 	(*ValidateSymbolResponse)(nil), // 1: marketdata.v1.ValidateSymbolResponse
+	(*GetLastPriceRequest)(nil),    // 2: marketdata.v1.GetLastPriceRequest
+	(*GetLastPriceResponse)(nil),   // 3: marketdata.v1.GetLastPriceResponse
 }
 var file_api_proto_marketdata_v1_catalog_proto_depIdxs = []int32{
 	0, // 0: marketdata.v1.StockCatalog.ValidateSymbol:input_type -> marketdata.v1.ValidateSymbolRequest
-	1, // 1: marketdata.v1.StockCatalog.ValidateSymbol:output_type -> marketdata.v1.ValidateSymbolResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: marketdata.v1.StockCatalog.GetLastPrice:input_type -> marketdata.v1.GetLastPriceRequest
+	1, // 2: marketdata.v1.StockCatalog.ValidateSymbol:output_type -> marketdata.v1.ValidateSymbolResponse
+	3, // 3: marketdata.v1.StockCatalog.GetLastPrice:output_type -> marketdata.v1.GetLastPriceResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -159,7 +274,7 @@ func file_api_proto_marketdata_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_marketdata_v1_catalog_proto_rawDesc), len(file_api_proto_marketdata_v1_catalog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -2,16 +2,23 @@ package marketdataclient
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	marketdatav1 "github.com/MirkoMartinezB/DSBD_HW1/gen/marketdata/v1"
+	"github.com/shopspring/decimal"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 )
 
-// una chiamata a Marketdata non resta bloccata più di 2 secondi
+// callTimeout permette ad una chiamata a Marketdata
+// di non restare bloccata per più di 2 secondi
 const callTimeout = 2 * time.Second
+
+var ErrPriceNotFound = errors.New("no price available")
 
 // Client mantiene una connessione riutilizzabile verso Marketdata
 type Client struct {
@@ -49,6 +56,35 @@ func (c *Client) ValidateSymbol(ctx context.Context, symbol string) (bool, error
 	}
 
 	return response.Exists, nil
+}
+
+type LastPrice struct {
+	Symbol string
+	Close  decimal.Decimal
+	At     time.Time
+}
+
+// GetLastPrice chiede a MarketData il prezzo riguardante l'ultima chiusura di un simbolo
+func (c *Client) GetLastPrice(ctx context.Context, symbol string) (LastPrice, error) {
+	ctx, cancel := context.WithTimeout(ctx, callTimeout)
+	defer cancel()
+
+	response, err := c.api.GetLastPrice(ctx, &marketdatav1.GetLastPriceRequest{Symbol: symbol})
+	if status.Code(err) == codes.NotFound {
+		return LastPrice{}, ErrPriceNotFound
+	}
+	if err != nil {
+		return LastPrice{}, err
+	}
+	closePrice, err := decimal.NewFromString(response.GetClose())
+	if err != nil {
+		return LastPrice{}, fmt.Errorf("parse price: %w", err)
+	}
+	at, err := time.Parse(time.RFC3339, response.GetDatetime())
+	if err != nil {
+		return LastPrice{}, fmt.Errorf("parse price date: %w", err)
+	}
+	return LastPrice{Symbol: response.GetSymbol(), Close: closePrice, At: at}, nil
 }
 
 // Close rilascia la connessione quando Marketdata si arresta.

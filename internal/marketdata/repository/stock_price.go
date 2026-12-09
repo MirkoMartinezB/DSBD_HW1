@@ -76,7 +76,7 @@ func (r *StockPriceRepository) ListPeriod(ctx context.Context, symbols []string,
 	}
 	// Pulizia dell'intervallo
 	begin = time.Date(begin.Year(), begin.Month(), begin.Day(), 0, 0, 0, 0, time.UTC)
-	end = begin.AddDate(0, 0, 1).Add(-time.Nanosecond)
+	end = end.AddDate(0, 0, 1).Add(-time.Nanosecond)
 
 	var stockPrices []models.StockPrice
 	if err := r.db.WithContext(ctx).

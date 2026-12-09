@@ -15,7 +15,7 @@ const (
 	dateLayout = "2006-01-02"
 )
 
-// StockPriceHandler gestisce gli endpoint HTTP delle stock prices
+// StockPriceHandler gestisce i metodi che verranno utilizzati come risposta alle chiamate HTTP delle stock prices
 type StockPriceHandler struct {
 	service *service.StockPriceService
 }

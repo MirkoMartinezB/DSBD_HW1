@@ -40,7 +40,7 @@ func Load() (Config, error) {
 		return Config{}, errors.New("APIKEY_TWELVE_DATA is required")
 	}
 	if cfg.DatabaseDSN == "" {
-		return Config{}, errors.New("DATABASE_DSN is required")
+		return Config{}, errors.New("MARKETDATA_DATABASE_DSN is required")
 	}
 	if len(cfg.JWTKey) < 32 {
 		return Config{}, errors.New("JWT_KEY must contain at least 32 bytes")

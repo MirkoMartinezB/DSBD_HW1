@@ -20,15 +20,20 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	StockCatalog_ValidateSymbol_FullMethodName = "/marketdata.v1.StockCatalog/ValidateSymbol"
+	StockCatalog_GetLastPrice_FullMethodName   = "/marketdata.v1.StockCatalog/GetLastPrice"
 )
 
 // StockCatalogClient is the client API for StockCatalog service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Marketdata verifica i simboli che Identity vorrebbe aggiungere ai preferiti
+// StockCatalog contiene tutte le rpc esposte da Marketdata
+// ValidateSymbol verifica i simboli, attualmente chiamata da Identity per la validazione dei preferiti
+// GetLastPrice permette agli altri microservizi (Trading) di recuperare in maniera leggera l'ultimo prezzo (close)
+// di un determinato simbolo
 type StockCatalogClient interface {
 	ValidateSymbol(ctx context.Context, in *ValidateSymbolRequest, opts ...grpc.CallOption) (*ValidateSymbolResponse, error)
+	GetLastPrice(ctx context.Context, in *GetLastPriceRequest, opts ...grpc.CallOption) (*GetLastPriceResponse, error)
 }
 
 type stockCatalogClient struct {
@@ -49,13 +54,27 @@ func (c *stockCatalogClient) ValidateSymbol(ctx context.Context, in *ValidateSym
 	return out, nil
 }
 
+func (c *stockCatalogClient) GetLastPrice(ctx context.Context, in *GetLastPriceRequest, opts ...grpc.CallOption) (*GetLastPriceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLastPriceResponse)
+	err := c.cc.Invoke(ctx, StockCatalog_GetLastPrice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // StockCatalogServer is the server API for StockCatalog service.
 // All implementations must embed UnimplementedStockCatalogServer
 // for forward compatibility.
 //
-// Marketdata verifica i simboli che Identity vorrebbe aggiungere ai preferiti
+// StockCatalog contiene tutte le rpc esposte da Marketdata
+// ValidateSymbol verifica i simboli, attualmente chiamata da Identity per la validazione dei preferiti
+// GetLastPrice permette agli altri microservizi (Trading) di recuperare in maniera leggera l'ultimo prezzo (close)
+// di un determinato simbolo
 type StockCatalogServer interface {
 	ValidateSymbol(context.Context, *ValidateSymbolRequest) (*ValidateSymbolResponse, error)
+	GetLastPrice(context.Context, *GetLastPriceRequest) (*GetLastPriceResponse, error)
 	mustEmbedUnimplementedStockCatalogServer()
 }
 
@@ -68,6 +87,9 @@ type UnimplementedStockCatalogServer struct{}
 
 func (UnimplementedStockCatalogServer) ValidateSymbol(context.Context, *ValidateSymbolRequest) (*ValidateSymbolResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateSymbol not implemented")
+}
+func (UnimplementedStockCatalogServer) GetLastPrice(context.Context, *GetLastPriceRequest) (*GetLastPriceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLastPrice not implemented")
 }
 func (UnimplementedStockCatalogServer) mustEmbedUnimplementedStockCatalogServer() {}
 func (UnimplementedStockCatalogServer) testEmbeddedByValue()                      {}
@@ -108,6 +130,24 @@ func _StockCatalog_ValidateSymbol_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StockCatalog_GetLastPrice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLastPriceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StockCatalogServer).GetLastPrice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StockCatalog_GetLastPrice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StockCatalogServer).GetLastPrice(ctx, req.(*GetLastPriceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // StockCatalog_ServiceDesc is the grpc.ServiceDesc for StockCatalog service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -118,6 +158,10 @@ var StockCatalog_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ValidateSymbol",
 			Handler:    _StockCatalog_ValidateSymbol_Handler,
+		},
+		{
+			MethodName: "GetLastPrice",
+			Handler:    _StockCatalog_GetLastPrice_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

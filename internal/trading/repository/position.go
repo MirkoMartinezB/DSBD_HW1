@@ -11,6 +11,7 @@ import (
 )
 
 var ErrInsufficientQuantity = errors.New("cannot procede: insufficient quantity")
+var ErrSymbolNotFound = errors.New("symbol not found")
 
 // PositionRepository contiene le query GORM per i simboli presenti nel "portafoglio" degli utenti
 type PositionRepository struct {
@@ -58,18 +59,18 @@ func (r *PositionRepository) Decrease(ctx context.Context, userID int64, symbol 
 
 // Get restituisce la posizione dell'utente su un simbolo;
 // quantità 0 se non ne possiede
-func (r *PositionRepository) Get(ctx context.Context, userID int64, symbol string) (models.Position, error) {
+func (r *PositionRepository) Get(ctx context.Context, userID int64, symbol string) (*models.Position, error) {
 	var position models.Position
 	err := r.db.WithContext(ctx).
 		Where("user_id = ? AND symbol = ?", userID, symbol).
 		First(&position).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return models.Position{UserID: userID, Symbol: symbol}, nil
+		return nil, ErrSymbolNotFound
 	}
 	if err != nil {
-		return models.Position{}, fmt.Errorf("get position: %w", err)
+		return nil, fmt.Errorf("get position: %w", err)
 	}
-	return position, nil
+	return &position, nil
 }
 
 // List restituisce i titoli posseduti dall'utente con quantità > 0

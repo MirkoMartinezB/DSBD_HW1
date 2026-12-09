@@ -17,9 +17,9 @@ import (
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/database"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/grpcserver"
 	identityhttp "github.com/MirkoMartinezB/DSBD_HW1/internal/identity/http"
-	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/marketdataclient"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/repository"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/identity/service"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/shared/marketdataclient"
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/shared/token"
 	"google.golang.org/grpc"
 )

@@ -4,9 +4,14 @@ package marketdata.v1;
 
 option go_package = "github.com/MirkoMartinezB/DSBD_HW1/gen/marketdata/v1;marketdatav1";
 
-// Marketdata verifica i simboli che Identity vorrebbe aggiungere ai preferiti
+// StockCatalog contiene tutte le rpc esposte da Marketdata
+// ValidateSymbol verifica i simboli, attualmente chiamata da Identity per la validazione dei preferiti
+// GetLastPrice permette agli altri microservizi (Trading) di recuperare in maniera leggera l'ultimo prezzo (close)
+// di un determinato simbolo
 service StockCatalog  {
   rpc ValidateSymbol(ValidateSymbolRequest) returns (ValidateSymbolResponse);
+
+  rpc GetLastPrice(GetLastPriceRequest) returns (GetLastPriceResponse);
 }
 
 message ValidateSymbolRequest {
@@ -16,3 +21,14 @@ message ValidateSymbolRequest {
 message ValidateSymbolResponse {
   bool exists = 1;
 }
+
+message GetLastPriceRequest {
+  string symbol = 1;
+}
+
+message GetLastPriceResponse {
+  string symbol = 1;
+  string close = 2;
+  string datetime = 3;
+}
+

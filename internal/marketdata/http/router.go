@@ -12,8 +12,7 @@ import (
 )
 
 // NewRouter crea l'engine Gin e registra tutte le rotte HTTP di MarketData
-// iniettiamo in ingresso i vari handler, non abbiamo bisogno di middlerware
-// in quanto le informazioni sono in sola lettura quindi non c'è bisogno di passare un JWT
+// iniettiamo in ingresso i vari handler, utilizzeremo i middleware sia per verificare l'utente tramite l'uso di un JWT
 func NewRouter(db *gorm.DB, stocks *StockHandler, stockPrices *StockPriceHandler, tokens *token.Manager) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
@@ -33,8 +32,7 @@ func NewRouter(db *gorm.DB, stocks *StockHandler, stockPrices *StockPriceHandler
 		c.JSON(stdhttp.StatusOK, gin.H{"status": "ready"})
 	})
 
-	// Questi end-point non richiedono alcun tipo di autenticazioni per essere utilizzati
-
+	// Il middleware filtra tutte le richieste non autenticate
 	protected := router.Group("")
 	protected.Use(token.RequireJWT(tokens))
 	protected.GET("/stocks", stocks.List)

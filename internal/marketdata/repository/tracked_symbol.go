@@ -30,7 +30,7 @@ func (r *TrackedSymbolRepository) Add(ctx context.Context, symbol string, lastSe
 	return r.Upsert(ctx, trackedSymbol, "last_seen_at")
 }
 
-// Upsert utilizza gorm per simulare
+// Upsert utilizza gorm per simulare la query:
 // INSERT ... ON CONFLICT (symbol) DO UPDATE SET last_seen_at = ...
 // In caso di conflitto aggiorna solo last_seen_at: last_synced_at lo scrive MarkSynced
 func (r *TrackedSymbolRepository) Upsert(ctx context.Context, trackedSymbol models.TrackedSymbol, columns ...string) error {
