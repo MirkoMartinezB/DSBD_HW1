@@ -10,4 +10,7 @@ type Stock struct {
 	Country   string    `gorm:"size:255" json:"country"`
 	Type      string    `gorm:"size:255" json:"type"`
 	CreatedAt time.Time `json:"created_at"`
+
+	Prices  []StockPrice   `gorm:"foreignKey:Symbol;references:Symbol;constraint:OnDelete:CASCADE" json:"-"`
+	Tracked *TrackedSymbol `gorm:"foreignKey:Symbol;references:Symbol;constraint:OnDelete:CASCADE" json:"-"`
 }

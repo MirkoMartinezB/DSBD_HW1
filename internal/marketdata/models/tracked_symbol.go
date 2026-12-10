@@ -10,9 +10,7 @@ import "time"
 // semplicemente non si sincronizzano più, e smettono di consumare richieste al provider
 // inoltre fra gli attivi, si sincronizzano solo quelli con NextSyncAt nullo (mai scaricati) o già passato
 type TrackedSymbol struct {
-	Symbol string `gorm:"size:16;primaryKey"`
-	// La FK impedisce di seguire un simbolo che non esiste nel catalogo stocks
-	Stock        Stock      `gorm:"foreignKey:Symbol;references:Symbol;constraint:OnDelete:CASCADE"`
+	Symbol       string     `gorm:"size:16;primaryKey"`
 	LastSeenAt   time.Time  `gorm:"not null;index"`
 	LastSyncedAt *time.Time // nil = prezzi mai scaricati
 	NextSyncAt   *time.Time `gorm:"index"` // nil = scarica subito i prezzi

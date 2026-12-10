@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/MirkoMartinezB/DSBD_HW1/internal/shared/marketdataclient"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/trading/models"
+	"github.com/MirkoMartinezB/DSBD_HW1/internal/trading/repository"
 	"github.com/shopspring/decimal"
 )
 
@@ -50,7 +52,9 @@ func (s *TradingService) ListPositionsWithValue(ctx context.Context, userID int6
 // in caso di fallimento viene restituito l'errore adeguato
 func (s *TradingService) Get(ctx context.Context, userID int64, symbol string) (*PositionValue, error) {
 	position, err := s.positions.Get(ctx, userID, symbol)
-	if err != nil {
+	if errors.Is(err, repository.ErrSymbolNotFound) {
+		position = &models.Position{UserID: userID, Symbol: symbol} // Non possiede il simbolo
+	} else if err != nil {
 		return nil, err
 	}
 	last, err := s.lastPrice(ctx, symbol)

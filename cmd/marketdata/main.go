@@ -117,7 +117,7 @@ func run() error {
 	grpcServer := grpc.NewServer()
 	// Registra il servizio generato da Protobuf e la sua implementazione
 	// L'implementazione delega le operazioni al StockService
-	marketdatav1.RegisterStockCatalogServer(grpcServer, grpcserver.NewStockCatalogServer(stockService))
+	marketdatav1.RegisterStockCatalogServer(grpcServer, grpcserver.NewStockCatalogServer(stockService, priceService))
 
 	// SIGTERM arriva quando il container viene fermato
 	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

@@ -46,7 +46,7 @@ func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
 // a partire dalle struct presenti nei package models
 // ovvero è come se lanciassimo CREATE / ALTER TABLE ...
 func AutoMigrate(db *gorm.DB) error {
-	if err := db.AutoMigrate(&models.Stock{}, &models.StockPrice{}); err != nil {
+	if err := db.AutoMigrate(&models.Stock{}, &models.StockPrice{}, &models.TrackedSymbol{}); err != nil {
 		return fmt.Errorf("auto-migrate marketdata schema: %w", err)
 	}
 	return nil

@@ -86,7 +86,7 @@ func (r *OrderRepository) ListSymbolAndPeriod(ctx context.Context, userID int64,
 	var orders []models.Order
 	// Pulizia dell'intervallo
 	begin = time.Date(begin.Year(), begin.Month(), begin.Day(), 0, 0, 0, 0, time.UTC)
-	end = begin.AddDate(0, 0, 1).Add(-time.Nanosecond)
+	end = end.AddDate(0, 0, 1).Add(-time.Nanosecond)
 
 	if err := r.db.WithContext(ctx).
 		Where("user_id = ? AND created_at >= ? AND created_at <= ? and symbol = ?", userID, begin, end, symbol).

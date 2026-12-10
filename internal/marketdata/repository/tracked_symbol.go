@@ -11,7 +11,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// ErrNotInCatalog: il simbolo non esiste in stocks e la chiave esterna lo rifiuta
+// ErrNotInCatalog il simbolo non esiste in stocks e la chiave esterna lo rifiuta
 var ErrNotInCatalog = errors.New("symbol not in catalog")
 
 type TrackedSymbolRepository struct {
@@ -55,7 +55,7 @@ func (r *TrackedSymbolRepository) TraceSync(ctx context.Context, symbol string, 
 		LastSyncedAt: &syncedAt,
 		NextSyncAt:   &nextSyncAt,
 	}
-	return r.Upsert(ctx, trackedSymbol, "last_synced_at", "next_synced_at")
+	return r.Upsert(ctx, trackedSymbol, "last_synced_at", "next_sync_at")
 }
 
 // ListSymbolsToUpdate considera unicamente i simboli che sono attualmente seguiti da almeno un utente
