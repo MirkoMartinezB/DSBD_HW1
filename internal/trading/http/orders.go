@@ -184,10 +184,8 @@ func sideName(causaleID int64) string {
 		return "SELL"
 	case models.CausaleSigningBonus:
 		return "SIGNING_BONUS"
-	case models.CausaleRettificaBuy:
-		return "RETTIFICA_BUY"
-	case models.CausaleRettificaSell:
-		return "RETTIFICA_SELL"
+	case models.CausaleRejected:
+		return "REJECTED"
 	default:
 		return "UNKNOWN"
 	}
