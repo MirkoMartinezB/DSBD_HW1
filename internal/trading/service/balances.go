@@ -35,8 +35,8 @@ func (s *TradingService) OpenBalance(ctx context.Context, userID int64) error {
 	return nil
 }
 
-// EnsureBalance garantisce che l'utente abbia un saldo, se non c'è lo apre con il bonus.
-// Il caso normale (saldo già presente) costa una sola lettura.
+// EnsureBalance garantisce che l'utente abbia un saldo, se non c'è lo apre con il bonus
+// le chiamate ripetute sono idempotenti ed ogni caso il costo è molto ridotto (costa una sola lettura).
 func (s *TradingService) EnsureBalance(ctx context.Context, userID int64) error {
 	_, err := s.balances.Get(ctx, userID)
 	if errors.Is(err, ErrNoBalance) {

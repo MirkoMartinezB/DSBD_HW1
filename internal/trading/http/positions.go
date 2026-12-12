@@ -29,7 +29,7 @@ type positionResponse struct {
 
 func (handler *PositionHandler) List(context *gin.Context) {
 	userID := context.GetInt64("userID")
-	positions, err := handler.service.ListPositionsWithValue(context, userID)
+	positions, err := handler.service.ListPositionsWithValue(context.Request.Context(), userID)
 	if err != nil {
 		positionError(context, err)
 		return
